@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rosemary's Sweet 16</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            background-color: #0a0e17; 
+            overflow: hidden; 
+            font-family: 'Dancing Script', cursive; 
+            color: white; 
+            cursor: crosshair; 
+        }
+        
+        .trail-16 { 
+            position: absolute; 
+            font-size: 20px; 
+            font-weight: bold; 
+            color: #d4af37; 
+            pointer-events: none; 
+            z-index: 9999; 
+            text-shadow: 0 0 8px rgba(212, 175, 55, 0.8);
+        }
+
+        .card-container { 
+            perspective: 1500px; 
+            width: 340px; 
+            height: 480px; 
+            z-index: 10; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: floatCard 4s ease-in-out infinite; 
+        }
+
+        .card { 
+            width: 100%; 
+            height: 100%; 
+            position: relative; 
+            transform-style: preserve-3d; 
+            transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1); 
+            cursor: pointer; 
+            transform-origin: left center; 
+        }
+
+        .card.open { 
+            transform: translateX(170px) rotateY(-160deg); 
+        }
+        
+        .front, .back { 
+            position: absolute; 
+            width: 100%; 
+            height: 100%; 
+            backface-visibility: hidden; 
+            border-radius: 20px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 25px; 
+            box-sizing: border-box; 
+        }
+        
+        .front { 
+            background: linear-gradient(135deg, #1e272e, #0a0e17); 
+            border: 2px solid #d4af37; 
+            z-index: 2; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7); 
+        }
+
+        .back { 
+            background: #fffcf2; 
+            transform: rotateY(180deg); 
+            color: #1a1a1a; 
+            text-align: center; 
+        }
+        
+        .message-line { 
+            font-size: 1.6rem; 
+            margin: 8px 0; 
+            opacity: 0; 
+            color: #2c3e50; 
+            transform: translateY(10px); 
+            transition: opacity 1.5s ease, transform 1.5s ease; 
+        }
+
+        .message-line.visible { opacity: 1; transform: translateY(0); }
+
+        #age-counter { 
+            font-size: 6rem; 
+            color: #d4af37; 
+            display: none; 
+        }
+        
+        #age-counter.finish {
+            animation: numberPop 0.6s forwards;
+            text-shadow: 0 0 25px #d4af37;
+        }
+
+        @keyframes numberPop { 0% { transform: scale(1); } 100% { transform: scale(1.3); } }
+        @keyframes floatCard { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+
+        button { 
+            margin-top: 15px; 
+            padding: 12px 28px; 
+            background: #d4af37; 
+            color: #0a0e17; 
+            border: none; 
+            border-radius: 30px; 
+            cursor: pointer; 
+            font-size: 1.3rem; 
+            font-weight: bold; 
+            visibility: hidden; 
+            opacity: 0; 
+            transition: 0.5s;
+        }
+
+        button.show { visibility: visible; opacity: 1; }
+
+        #wish-input { 
+            width: 90%; 
+            height: 70px; 
+            border: 1px solid #d4af37; 
+            border-radius: 15px; 
+            padding: 12px; 
+            outline: none; 
+            resize: none; 
+        }
+
+        .candle { width: 18px; height: 55px; background: linear-gradient(to bottom, #d4af37, #b8860b); border-radius: 4px; position: relative; }
+        .flame { width: 14px; height: 22px; background: #ff7675; border-radius: 50% 50% 20% 20%; position: absolute; top: -28px; left: 2px; box-shadow: 0 0 20px #ff7675; animation: flicker 0.1s infinite alternate; }
+
+        #finale { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            display: none; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            background-color: #0a0e17; 
+            z-index: 100; 
+            opacity: 0; 
+            transition: opacity 2s; 
+        }
+
+        .rainbow-name { 
+            font-size: 5rem; 
+            background: linear-gradient(to right, #d4af37, #f1c40f, #ffffff, #d4af37); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            background-size: 200%; 
+            animation: goldFlow 3s linear infinite; 
+        }
+        @keyframes goldFlow { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+        
+        .hidden { display: none !important; }
+        canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 10; }
+    </style>
+</head>
+<body>
+
+<!-- Updated Audio Source -->
+<audio id="birthdayMusic" loop>
+    <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<div class="card-container" id="main-interface">
+    <div class="card" id="birthdayCard" onclick="openCard()">
+        <div class="front">
+            <h2 style="font-size: 3.5rem; margin: 0; color: #d4af37;">Rosemary</h2>
+            <div style="width: 50px; height: 2px; background: #d4af37; margin: 15px 0;"></div>
+            <p style="font-size: 1.4rem; letter-spacing: 2px;">CLICK TO OPEN</p>
+        </div>
+        <div class="back">
+            <div id="page1">
+                <div id="text-container-1"></div>
+                <button id="btn-1" onclick="nextPage(event, 1, 2)">Turn Page →</button>
+            </div>
+            <div id="page2" class="hidden">
+                <div id="text-container-2"></div>
+                <button id="btn-2" onclick="nextPage(event, 2, 3)">Continue →</button>
+            </div>
+            <div id="page3" class="hidden">
+                <h1 id="age-counter">0</h1>
+                <div id="text-container-3"></div>
+                <div id="wish-area" style="display:none; flex-direction: column; align-items: center; width: 100%;">
+                    <textarea id="wish-input" placeholder="Make a wish..."></textarea>
+                    <button id="wish-btn" class="show" onclick="processWish(event)">✨ Send Wish</button>
+                </div>
+                <div id="candle-container" style="display:none; flex-direction: column; align-items: center; margin-top: 20px;" onclick="blowCandle()">
+                    <div class="candle"><div class="flame" id="main-flame"></div></div>
+                    <p style="color: #b8860b; font-weight: bold; margin-top: 15px;">Blow out the candle</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="finale">
+    <h1 style="font-size: 2.5rem; color: #d4af37;">Happy 16th Birthday</h1>
+    <h2 class="rainbow-name">ROSEMARY</h2>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+    const messages = {
+        1: ["Dear Rosemary,", "Today is a very special day.", "Sixteen years of you", "making the world brighter."],
+        2: ["May this year be", "your best one yet.", "Full of laughter,", "and beautiful moments."],
+        3: ["Level 16 Unlocked!", "Make a wish..."]
+    };
+
+    let isOpened = false;
+
+    function openCard() {
+        if (isOpened) return;
+        isOpened = true;
+        
+        // Start Music on opening the card
+        const music = document.getElementById('birthdayMusic');
+        music.play().catch(error => console.log("Music play blocked or file missing:", error));
+        
+        document.getElementById('birthdayCard').classList.add('open');
+        setTimeout(() => showMessages(1, 'text-container-1', 'btn-1'), 1200);
+        initConfetti();
+    }
+
+    function nextPage(event, current, next) {
+        event.stopPropagation();
+        document.getElementById(`page${current}`).classList.add('hidden');
+        document.getElementById(`page${next}`).classList.remove('hidden');
+        if (next === 3) startAgeCounter(); 
+        else showMessages(next, `text-container-${next}`, `btn-${next}`);
+    }
+
+    function startAgeCounter() {
+        const counterEl = document.getElementById('age-counter');
+        counterEl.style.display = 'block';
+        let count = 0;
+        const interval = setInterval(() => {
+            count++;
+            counterEl.innerText = count;
+            if (count >= 16) {
+                clearInterval(interval);
+                counterEl.classList.add('finish');
+                setTimeout(() => {
+                    showMessages(3, 'text-container-3', null, () => {
+                        document.getElementById('wish-area').style.display = 'flex';
+                    });
+                }, 800);
+            }
+        }, 100);
+    }
+
+    function processWish(event) {
+        event.stopPropagation();
+        document.getElementById('wish-area').style.display = 'none';
+        document.getElementById('candle-container').style.display = 'flex';
+    }
+
+    function blowCandle() {
+        document.getElementById('main-flame').style.display = 'none';
+        setTimeout(triggerFinale, 600);
+    }
+
+    function showMessages(pageNum, containerId, btnId, callback) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = ''; 
+        const array = messages[pageNum];
+        array.forEach((text, i) => {
+            const p = document.createElement('p');
+            p.className = 'message-line';
+            p.innerText = text;
+            container.appendChild(p);
+            setTimeout(() => { p.classList.add('visible'); }, i * 1800); 
+        });
+        if (btnId) setTimeout(() => document.getElementById(btnId).classList.add('show'), array.length * 1800);
+        if (callback) setTimeout(callback, array.length * 1800);
+    }
+
+    function triggerFinale() {
+        document.getElementById('main-interface').style.opacity = "0";
+        setTimeout(() => {
+            document.getElementById('main-interface').classList.add('hidden');
+            const finale = document.getElementById('finale');
+            finale.style.display = "flex";
+            setTimeout(() => { finale.style.opacity = "1"; }, 50);
+        }, 1000);
+    }
+
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function createParticle() {
+        const colors = ['#d4af37', '#ffffff', '#f1c40f'];
+        particles.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height, size: Math.random() * 5 + 2, speed: Math.random() * 2 + 2, color: colors[Math.floor(Math.random() * colors.length)] });
+    }
+    function initConfetti() { 
+        canvas.width = window.innerWidth; 
+        canvas.height = window.innerHeight; 
+        for(let i=0; i<150; i++) createParticle();
+        update(); 
+    }
+    function update() { 
+        ctx.clearRect(0, 0, canvas.width, canvas.height); 
+        particles.forEach(p => { 
+            p.y += p.speed; 
+            ctx.fillStyle = p.color; 
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+            if (p.y > canvas.height) p.y = -20; 
+        }); 
+        requestAnimationFrame(update); 
+    }
+</script>
+</body>
+</html>
